@@ -6,6 +6,7 @@ import com.intellij.debugger.SourcePosition
 import com.intellij.debugger.engine.BasicStepMethodFilter
 import com.intellij.debugger.engine.DebugProcessImpl
 import com.intellij.debugger.engine.DebugProcessImpl.StepOverCommand
+import com.intellij.debugger.engine.DebuggerUtils.isAndroidVM
 import com.intellij.debugger.engine.MethodFilter
 import com.intellij.debugger.engine.RequestHint
 import com.intellij.debugger.engine.StepIntoMethodBreakpoint
@@ -51,6 +52,18 @@ class KotlinLambdaAsyncMethodFilter(
     }
 
     override fun getCallingExpressionLines() = methodFilter.callingExpressionLines
+
+    internal fun shouldStepIntoDefaultMethod(
+        process: DebugProcessImpl,
+        location: Location,
+        frameProxy: StackFrameProxyImpl,
+    ): Boolean {
+        if (!isAndroidVM(location.virtualMachine())) return false
+        if (location.safeMethod()?.isSyntheticMethodForDefaultParameters() != true) return false
+        if (!methodFilter.locationMatches(process, location, frameProxy)) return false
+        return frameProxy.getLambdaReference() == null
+    }
+
     override fun locationMatches(process: DebugProcessImpl, location: Location): Boolean {
         return locationMatches(process, location, null)
     }
