@@ -369,7 +369,10 @@ public final class SingleConfigurationConfigurable<Config extends RunConfigurati
     if (!e.shouldShowInDumbMode() && DumbService.isDumb(myProject)) return null;
 
     return new ValidationResult(
-      e.getLocalizedMessage(),
+      // Run configuration exception messages often embed values read from project files
+      // (.idea/runConfigurations/*.xml, module names, class names, ...), so plain-text messages must be escaped.
+      // Producers that intentionally provide markup must use ConfigurationException.withHtmlMessage().
+      e.getMessageHtml().toString(),
       e instanceof RuntimeConfigurationException ? e.getTitle() : ExecutionBundle.message("invalid.data.dialog.title"),
       getQuickFix(snapshot, e),
       e instanceof RuntimeConfigurationWarning
